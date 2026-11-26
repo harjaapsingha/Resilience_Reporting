@@ -1,469 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Safer Hobart Property Intelligence Report</title>
-
-<link rel="stylesheet" href="https://js.arcgis.com/4.32/esri/themes/light/main.css">
-<script src="https://js.arcgis.com/4.32/"></script>
-
-<style>
-- { box-sizing: border-box; }
-
-:root {
-    --blue: #155B78;
-    --dark-blue: #10465F;
-    --alert: #984B38;
-    --alert-bg: #F9EAE4;
-    --ok: #536B85;
-    --ok-bg: #EDF2F7;
-    --light-blue: #EDF4F7;
-    --border: #DCE6E9;
-    --text: #263943;
-    --muted: #71818A;
-}
-
-body {
-    margin: 0;
-    padding: 30px 15px;
-    background: #EEF2F4;
-    font-family: Arial, sans-serif;
-    color: var(--text);
-}
-
-.report {
-    max-width: 850px;
-    margin: auto;
-    background: white;
-    padding: 40px;
-    border-radius: 10px;
-    box-shadow: 0 3px 20px #00000012;
-}
-
-.header {
-    background: linear-gradient(120deg, var(--dark-blue), var(--blue));
-    color: white;
-    padding: 25px 28px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-}
-
-.header h1 {
-    margin: 0 0 8px;
-    font-size: 24px;
-}
-
-.header p {
-    margin: 0;
-    font-size: 11px;
-    letter-spacing: 1px;
-}
-
-.header-logo {
-    background: white;
-    padding: 8px;
-    border-radius: 6px;
-    flex-shrink: 0;
-}
-
-.header-logo img {
-    display: block;
-    width: 125px;
-    max-height: 65px;
-    object-fit: contain;
-}
-
-.print-page-logo {
-    display: none;
-}
-
-.section {
-    margin-top: 24px;
-    padding: 20px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-}
-
-.section h2 {
-    margin: 0 0 15px;
-    font-size: 15px;
-    color: var(--blue);
-    border-bottom: 2px solid var(--light-blue);
-    padding-bottom: 10px;
-}
-
-.summary-banner {
-    background: var(--light-blue);
-    border-left: 4px solid var(--dark-blue);
-    padding: 14px 16px;
-    border-radius: 6px;
-    font-size: 13px;
-    color: var(--dark-blue);
-    margin-bottom: 16px;
-}
-
-.grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-}
-
-.hazard-card {
-    background: var(--ok-bg);
-    border-left: 4px solid var(--ok);
-    border-radius: 6px;
-    padding: 12px 14px;
-}
-
-.hazard-card.flagged {
-    background: var(--alert-bg);
-    border-left-color: var(--alert);
-}
-
-.hazard-card-title {
-    font-size: 11px;
-    color: var(--muted);
-}
-
-.hazard-card-status {
-    font-size: 14px;
-    font-weight: bold;
-    color: var(--ok);
-    margin-top: 4px;
-}
-
-.hazard-card.flagged .hazard-card-status {
-    color: var(--alert);
-}
-
-.hazard-card-detail {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 4px;
-}
-
-.result {
-    background: var(--light-blue);
-    padding: 14px;
-    border-radius: 6px;
-    margin-top: 8px;
-    line-height: 1.6;
-}
-
-.label {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 12px;
-    letter-spacing: .4px;
-}
-
-.value {
-    font-weight: bold;
-    margin-top: 4px;
-    color: var(--dark-blue);
-}
-
-.map-placeholder {
-    background: var(--light-blue);
-    border: 1px dashed var(--border);
-    border-radius: 6px;
-    padding: 18px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--muted);
-    margin-bottom: 14px;
-}
-
-.button {
-    display: inline-block;
-    margin: 10px 8px;
-    padding: 13px 22px;
-    border: none;
-    border-radius: 6px;
-    background: var(--blue);
-    color: white;
-    font-size: 13px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.button:hover {
-    background: var(--dark-blue);
-}
-
-.button:disabled {
-    opacity: .65;
-    cursor: wait;
-}
-
-.actions {
-    text-align: center;
-    margin-top: 20px;
-}
-
-#map {
-    display: none;
-    width: 100%;
-    height: 430px;
-    border-radius: 6px;
-    overflow: hidden;
-}
-
-#printMapImage {
-    display: none;
-    width: 100%;
-    height: 430px;
-    object-fit: contain;
-    border-radius: 6px;
-}
-
-.map-legend {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 15px;
-    font-size: 11px;
-    color: #514A5C;
-}
-
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.swatch {
-    width: 23px;
-    height: 14px;
-    flex-shrink: 0;
-    border: 1px solid #777;
-}
-
-.legend-heading {
-    grid-column: 1 / -1;
-    font-size: 12px;
-    font-weight: bold;
-    color: var(--blue);
-    margin-top: 5px;
-    padding-bottom: 7px;
-    border-bottom: 1px solid var(--border);
-}
-
-.footer {
-    margin-top: 35px;
-    padding-top: 15px;
-    border-top: 2px solid var(--border);
-    color: var(--muted);
-    font-size: 10px;
-    line-height: 1.6;
-}
-
-.landslide-record {
-    background: white;
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--alert);
-    padding: 12px;
-    margin-top: 10px;
-    border-radius: 6px;
-}
-
-@media (max-width: 650px) {
-    .grid-2,
-    .map-legend {
-        grid-template-columns: 1fr;
-    }
-
-    .report {
-        padding: 20px;
-    }
-}
-
-@media print {
-    @page {
-        size: A4;
-        margin: 22mm 12mm 12mm 12mm;
-    }
-
-    body {
-        background: white;
-        padding: 0;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
-
-    .report {
-        box-shadow: none;
-        max-width: none;
-        padding: 10px;
-        margin: 0;
-        border-radius: 0;
-    }
-
-    .actions,
-    .map-placeholder,
-    .esri-ui,
-    #map,
-    .header-logo {
-        display: none !important;
-    }
-
-    #printMapImage {
-        display: block !important;
-        width: 100%;
-        height: 430px;
-        object-fit: contain;
-    }
-
-    .print-page-logo {
-        display: block !important;
-        position: fixed;
-        top: -17mm;
-        right: 0;
-        z-index: 9999;
-    }
-
-    .print-page-logo img {
-        width: 105px;
-        max-height: 42px;
-        object-fit: contain;
-    }
-
-    .map-legend,
-    .section,
-    .header,
-    .hazard-card {
-        break-inside: avoid;
-    }
-
-    img {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
-}
-</style>
-</head>
-
-<body>
-
-<div class="print-page-logo">
-    <img src="City%20of%20Hobart%20logo%20-%20Colour.png"
-         alt="Safer Hobart | City of Hobart">
-</div>
-
-<div class="report">
-
-    <div class="header">
-        <div>
-            <h1>SAFER HOBART PROPERTY INTELLIGENCE REPORT</h1>
-            <p>CITY OF HOBART | MASTER PROPERTY HAZARD ASSESSMENT</p>
-        </div>
-
-        <div class="header-logo">
-            <img src="City%20of%20Hobart%20logo%20-%20Colour.png"
-                 alt="City of Hobart logo">
-        </div>
-    </div>
-
-    <div class="section">
-        <h2>01 — PROPERTY INFORMATION</h2>
-
-        <div class="label">PROPERTY PID</div>
-        <div class="value" id="pid">Loading...</div>
-
-        <div class="label">PROPERTY ADDRESS</div>
-        <div class="value" id="address">Loading...</div>
-    </div>
-
-    <div class="section">
-        <h2>02 — HAZARD ASSESSMENT SUMMARY</h2>
-
-        <div class="summary-banner" id="summaryBanner">
-            Loading property hazard summary...
-        </div>
-
-        <div class="grid-2" id="hazardGrid"></div>
-    </div>
-
-    <div class="section">
-        <h2>04 — PROPERTY LOCATION AND HAZARD MAP</h2>
-
-        <div class="map-placeholder" id="mapPlaceholder">
-            Map is not loaded yet so reports open quickly. Click <strong>LOAD INTERACTIVE MAP</strong> to view intersecting hazard layers on the map.
-        </div>
-
-        <div id="map"></div>
-
-        <img id="printMapImage" alt="Property hazard map">
-
-        <div class="map-legend" id="legend">
-            <div class="legend-heading">MAP LEGEND</div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:white;border:2px solid #155B78;"></span>
-                Selected property
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:transparent;border:1px solid #858585;"></span>
-                Surrounding cadastre
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:#C84238;"></span>
-                High hazard
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:#E07A38;"></span>
-                Medium-Active hazard
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:#E2B048;"></span>
-                Medium hazard
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:#7DA869;"></span>
-                Low hazard
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:rgba(255,127,127,.8);border:1px solid #A80000;"></span>
-                Recent / Active landslide
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:rgba(117,179,255,.8);border:1px solid #004DA8;"></span>
-                Activity Unknown landslide
-            </div>
-        </div>
-    </div>
-
-    <div class="actions">
-        <button class="button" id="loadMapBtn" onclick="loadInteractiveMap()">
-            LOAD INTERACTIVE MAP
-        </button>
-        <button class="button" id="printBtn" onclick="printReport()">
-            PRINT / SAVE AS PDF
-        </button>
-    </div>
-
-    <div class="footer">
-        SAFER HOBART | CITY OF HOBART PROPERTY INTELLIGENCE
-        <br><br>
-        This report is intended as an informational property assessment.
-        Refer to original datasets and relevant authorities for verification.
-    </div>
-
-</div>
 
 <script>
-
 const params = new URLSearchParams(window.location.search);
 
 const pid = (params.get("pid") || "").trim();
@@ -492,301 +28,450 @@ function renderHazardCard(title, status, detail, flagged) {
     `;
 }
 
-function parseYesNo(raw) {
-    const val = String(raw || "").trim().toLowerCase();
-    if (val === "yes" || val === "true" || val === "1") return "Yes";
-    if (val === "no" || val === "false" || val === "0") return "No";
-    return "Not supplied";
-}
+require([
+    "esri/WebMap",
+    "esri/views/MapView",
+    "esri/widgets/Legend"
+], function(WebMap, MapView, Legend) {
 
-function renderSummaryFromUrl() {
+    const WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
+
+    const webmap = new WebMap({
+        portalItem: { id: WEBMAP_ID }
+    });
+
+    const view = new MapView({
+        container: "map",
+        map: webmap
+    });
+
+    const hazardNames = [
+        "Bushfire Prone Area",
+        "Fire History",
+        "Coastal Erosion Hazard Bands",
+        "Coastal Inundation Hazard Bands",
+        "Coastal Projected Sea Level Rise"
+    ];
+
     const grid = document.getElementById("hazardGrid");
     const banner = document.getElementById("summaryBanner");
 
-    const bf = parseYesNo(params.get("bf"));
-    const fh = parseYesNo(params.get("fh"));
-    const er = parseYesNo(params.get("er"));
-    const erBandsRaw = (params.get("erBands") || "").trim();
-    const inun = parseYesNo(params.get("inun"));
-    const inunBandsRaw = (params.get("inunBands") || "").trim();
-    const slr2050 = parseYesNo(params.get("slr2050"));
-    const slr2100 = parseYesNo(params.get("slr2100"));
+    let legend;
+    let mapReady;
 
-    const hasAnyHazardParam = [
-        params.get("bf"),
-        params.get("fh"),
-        params.get("er"),
-        params.get("inun"),
-        params.get("slr2050"),
-        params.get("slr2100")
-    ].some(v => v !== null && String(v).trim() !== "");
+    const layerResults = {};
 
-    if (!hasAnyHazardParam) {
-        banner.textContent =
-            "No hazard parameters supplied in URL. Load the interactive map to run spatial queries.";
-        grid.innerHTML = "";
-        return;
+    grid.innerHTML = hazardNames.map(name =>
+        renderHazardCard(
+            name,
+            "Evaluating...",
+            "Waiting for property assessment",
+            false
+        )
+    ).join("");
+
+    banner.textContent = "Connecting to property and hazard datasets...";
+
+    function findLayer(layerName) {
+        return webmap.allLayers.find(layer =>
+            layer.title === layerName
+        );
     }
 
-    const slrAny = (slr2050 === "Yes" || slr2100 === "Yes") ? "Yes" : "No";
+    function findCadastre() {
+        return webmap.allLayers.find(layer =>
+            layer.title &&
+            layer.title.toLowerCase().includes("cadastre")
+        );
+    }
 
-    const cardsData = [
-        {
-            title: "Bushfire Prone Area",
-            status: bf,
-            detail: bf === "Yes" ? "Intersecting bushfire prone area" : "No intersection reported",
-            flagged: bf === "Yes"
-        },
-        {
-            title: "Fire History",
-            status: fh,
-            detail: fh === "Yes" ? "Intersecting fire history record" : "No intersection reported",
-            flagged: fh === "Yes"
-        },
-        {
-            title: "Coastal Erosion",
-            status: er,
-            detail: er === "Yes"
-                ? (erBandsRaw && erBandsRaw.toLowerCase() !== "none" ? erBandsRaw : "Intersecting hazard band")
-                : "No mapped classifications",
-            flagged: er === "Yes"
-        },
-        {
-            title: "Coastal Inundation",
-            status: inun,
-            detail: inun === "Yes"
-                ? (inunBandsRaw && inunBandsRaw.toLowerCase() !== "none" ? inunBandsRaw : "Intersecting hazard band")
-                : "No mapped classifications",
-            flagged: inun === "Yes"
-        },
-        {
-            title: "Sea Level Rise 2050 & 2100",
-            status: slrAny,
-            detail: "2050: " + slr2050 + " | 2100: " + slr2100,
-            flagged: slrAny === "Yes"
+    async function queryIntersection(layer, geometry, fields) {
+
+        if (!layer) {
+            throw new Error("Layer not found");
         }
-    ];
 
-    const flaggedCount = cardsData.filter(c => c.flagged).length;
+        await layer.load();
 
-    grid.innerHTML = cardsData
-        .map(c => renderHazardCard(c.title, c.status, c.detail, c.flagged))
-        .join("");
+        if (layer.type !== "feature") {
+            throw new Error(layer.title + " is not a Feature Layer.");
+        }
 
-    banner.innerHTML =
-        "<strong>" + flaggedCount + "</strong> hazard categories " +
-        "identified as intersecting the selected property.";
-}
+        const query = layer.createQuery();
 
-renderSummaryFromUrl();
+        query.geometry = geometry;
+        query.spatialRelationship = "intersects";
+        query.returnGeometry = false;
+        query.outFields = fields;
+        query.num = 2000;
 
-let mapInitPromise = null;
-let viewRef = null;
+        const result = await layer.queryFeatures(query);
 
-function ensureMapLoaded() {
-    if (mapInitPromise) {
-        return mapInitPromise;
+        return result.features;
     }
 
-    mapInitPromise = new Promise((resolve, reject) => {
-        require([
-            "esri/WebMap",
-            "esri/views/MapView",
-            "esri/widgets/Legend"
-        ], function(WebMap, MapView, Legend) {
-            (async function() {
-                document.getElementById("mapPlaceholder").style.display = "none";
-                document.getElementById("map").style.display = "block";
+    function uniqueValues(features, field) {
+        const values = [];
 
-                const WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
+        for (const feature of features) {
+            const value = String(
+                feature.attributes[field] || ""
+            ).trim();
 
-                const webmap = new WebMap({
-                    portalItem: {
-                        id: WEBMAP_ID
-                    }
-                });
+            if (
+                value &&
+                !values.some(existing =>
+                    existing.toLowerCase() === value.toLowerCase()
+                )
+            ) {
+                values.push(value);
+            }
+        }
 
-                const view = new MapView({
-                    container: "map",
-                    map: webmap
-                });
+        return values;
+    }
 
-                viewRef = view;
+    function updateHazardCard(index, assessment) {
+        const card = grid.children[index];
 
-                const hazardNames = [
-                    "Bushfire Prone Area",
-                    "Fire History",
-                    "Coastal Erosion Hazard Bands",
-                    "Coastal Inundation Hazard Bands",
-                    "Coastal Projected Sea Level Rise"
-                ];
+        if (!card) return;
 
-                function findLayer(layerName) {
-                    return webmap.allLayers.find(layer => layer.title === layerName);
-                }
+        card.outerHTML = renderHazardCard(
+            assessment.title,
+            assessment.status,
+            assessment.detail,
+            assessment.flagged
+        );
+    }
 
-                function findCadastre() {
-                    return webmap.allLayers.find(layer =>
-                        layer.title.toLowerCase().includes("cadastre")
-                    );
-                }
+    function updateLegend() {
+        if (!legend) return;
 
-                async function queryIntersection(layer, geometry, fields) {
-                    if (!layer) return [];
-                    await layer.load();
-                    if (layer.type !== "feature") {
-                        throw new Error(layer.title + " is not a Feature Layer.");
-                    }
-                    const query = layer.createQuery();
-                    query.geometry = geometry;
-                    query.spatialRelationship = "intersects";
-                    query.returnGeometry = false;
-                    query.outFields = fields || ["OBJECTID"];
-                    query.num = 2000;
-                    const result = await layer.queryFeatures(query);
-                    return result.features;
-                }
+        legend.layerInfos = hazardNames
+            .filter(name => {
+                const layer = layerResults[name];
+                return layer && layer.visible;
+            })
+            .map(name => ({
+                layer: layerResults[name]
+            }));
+    }
 
-                await view.when();
+    async function assessHazard(name, geometry, layer) {
 
-                const legend = new Legend({
-                    view: view,
-                    layerInfos: []
-                });
-                view.ui.add(legend, "bottom-left");
+        if (!layer) {
+            throw new Error("Layer not found in Web Map");
+        }
 
-                await webmap.load();
+        let fields = ["OBJECTID"];
 
-                const layerResults = {};
-                for (const name of hazardNames) {
-                    const layer = findLayer(name);
-                    if (layer) {
-                        layer.visible = false;
-                    }
-                    layerResults[name] = layer;
-                }
+        if (
+            name === "Coastal Erosion Hazard Bands" ||
+            name === "Coastal Inundation Hazard Bands"
+        ) {
+            fields = ["OBJECTID", "HAZARD_BAND"];
+        }
 
-                if (!pid && !address) {
-                    resolve(view);
-                    return;
-                }
+        if (name === "Coastal Projected Sea Level Rise") {
+            fields = [
+                "OBJECTID",
+                "TR2050_RU",
+                "TR2100_RU"
+            ];
+        }
 
-                const cadastreLayer = findCadastre();
-                if (!cadastreLayer) {
-                    throw new Error("LIST Cadastre layer could not be found in Web Map.");
-                }
+        const features = await queryIntersection(
+            layer,
+            geometry,
+            fields
+        );
 
-                await cadastreLayer.load();
+        const intersects = features.length > 0;
 
-                const propQuery = cadastreLayer.createQuery();
-                propQuery.returnGeometry = true;
-                propQuery.outFields = ["PID", "PROPERTY_ADDRESS"];
-                propQuery.num = 1;
-                propQuery.where = pid
-                    ? "PID = '" + pid.replace(/'/g, "''") + "'"
-                    : "PROPERTY_ADDRESS = '" + address.replace(/'/g, "''") + "'";
+        let assessment = {
+            title: name,
+            status: intersects ? "Yes" : "No",
+            detail: intersects
+                ? features.length + " intersecting features"
+                : "No intersecting features",
+            flagged: intersects
+        };
 
-                const propResults = await cadastreLayer.queryFeatures(propQuery);
-                if (!propResults.features.length) {
-                    resolve(view);
-                    return;
-                }
+        if (
+            name === "Coastal Erosion Hazard Bands" ||
+            name === "Coastal Inundation Hazard Bands"
+        ) {
+            const bands = uniqueValues(features, "HAZARD_BAND");
 
-                const geometry = propResults.features[0].geometry;
-                if (!geometry) {
-                    resolve(view);
-                    return;
-                }
+            assessment.detail = intersects
+                ? bands.join(", ") || "Intersecting features found"
+                : "No mapped classifications";
+        }
 
-                await Promise.all(
-                    hazardNames.map(async name => {
-                        const layer = layerResults[name];
-                        if (!layer) return;
-                        try {
-                            const features = await queryIntersection(layer, geometry, ["OBJECTID"]);
-                            layer.visible = features.length > 0;
-                        } catch (err) {
-                            console.error("Map layer query error for " + name, err);
-                        }
-                    })
+        if (name === "Coastal Projected Sea Level Rise") {
+
+            let has2050 = false;
+            let has2100 = false;
+
+            for (const feature of features) {
+
+                const value2050 = String(
+                    feature.attributes.TR2050_RU || ""
+                ).trim();
+
+                const value2100 = String(
+                    feature.attributes.TR2100_RU || ""
+                ).trim();
+
+                if (value2050 === "2050") has2050 = true;
+                if (value2100 === "2100") has2100 = true;
+            }
+
+            assessment.flagged = has2050 || has2100;
+            assessment.status = assessment.flagged ? "Yes" : "No";
+
+            assessment.detail =
+                "2050: " + (has2050 ? "Yes" : "No") +
+                " | 2100: " + (has2100 ? "Yes" : "No");
+        }
+
+        layer.visible = intersects;
+
+        return assessment;
+    }
+
+    async function runAssessment(geometry) {
+
+        if (!geometry) {
+            banner.textContent = "Property geometry could not be located.";
+            return;
+        }
+
+        banner.textContent =
+            "Property located. Running hazard assessments...";
+
+        for (const name of hazardNames) {
+            layerResults[name] = findLayer(name);
+
+            if (layerResults[name]) {
+                layerResults[name].visible = false;
+            }
+        }
+
+        updateLegend();
+
+        const assessments = new Array(hazardNames.length);
+        let completedCount = 0;
+
+        const tasks = hazardNames.map(async (name, index) => {
+
+            let assessment;
+
+            try {
+                assessment = await assessHazard(
+                    name,
+                    geometry,
+                    layerResults[name]
                 );
 
-                legend.layerInfos = hazardNames
-                    .filter(name => layerResults[name] && layerResults[name].visible)
-                    .map(name => ({ layer: layerResults[name] }));
+            } catch (error) {
 
-                await view.goTo({
-                    target: geometry,
-                    padding: { top: 55, bottom: 55, left: 55, right: 55 }
-                });
+                console.error("Assessment error for " + name, error);
 
-                resolve(view);
-            })().catch(reject);
+                assessment = {
+                    title: name,
+                    status: "Unable to assess",
+                    detail: "Check layer access or service configuration",
+                    flagged: false,
+                    failed: true
+                };
+            }
+
+            assessments[index] = assessment;
+
+            updateHazardCard(index, assessment);
+
+            completedCount++;
+
+            const successfulCount = assessments.filter(
+                item => item && !item.failed
+            ).length;
+
+            banner.textContent =
+                "Assessing property hazards... " +
+                completedCount + " of 5 completed (" +
+                successfulCount + " successful).";
+
+            updateLegend();
         });
-    });
 
-    return mapInitPromise;
-}
+        await Promise.all(tasks);
 
-window.loadInteractiveMap = async function() {
-    const loadBtn = document.getElementById("loadMapBtn");
-    try {
-        loadBtn.textContent = "LOADING MAP...";
-        loadBtn.disabled = true;
-        await ensureMapLoaded();
-        loadBtn.textContent = "MAP LOADED";
-    } catch (error) {
-        console.error("Map load error:", error);
-        loadBtn.textContent = "LOAD INTERACTIVE MAP";
-        loadBtn.disabled = false;
-        alert("Unable to load the map. Check the browser console.");
+        const flaggedCount = assessments.filter(
+            item => item && item.flagged
+        ).length;
+
+        const successfulCount = assessments.filter(
+            item => item && !item.failed
+        ).length;
+
+        const failedCount = 5 - successfulCount;
+
+        banner.innerHTML =
+            "<strong>" + flaggedCount +
+            "</strong> hazard categories identified as intersecting " +
+            "the selected property." +
+            "<br><br>" +
+            successfulCount + " of 5 assessments completed successfully." +
+            (failedCount > 0
+                ? " " + failedCount + " assessment(s) could not be completed."
+                : "");
+
+        updateLegend();
+
+        await view.goTo({
+            target: geometry,
+            padding: {
+                top: 55,
+                bottom: 55,
+                left: 55,
+                right: 55
+            }
+        });
     }
-};
 
-window.printReport = async function() {
-    const printButton = document.getElementById("printBtn");
-    const printImage = document.getElementById("printMapImage");
+    async function findProperty() {
 
-    try {
-        printButton.textContent = "Preparing map...";
-        printButton.disabled = true;
+        if (!pid && !address) {
+            banner.textContent =
+                "No property PID or address was supplied.";
+            grid.innerHTML = "";
+            return;
+        }
 
-        const view = await ensureMapLoaded();
+        banner.textContent = "Searching LIST Cadastre for selected property...";
+
+        await webmap.load();
+
+        const cadastreLayer = findCadastre();
+
+        if (!cadastreLayer) {
+            throw new Error(
+                "LIST Cadastre layer could not be found in Web Map."
+            );
+        }
+
+        await cadastreLayer.load();
+
+        const query = cadastreLayer.createQuery();
+
+        query.returnGeometry = true;
+        query.outFields = ["*"];
+        query.num = 10;
+
+        if (pid) {
+            query.where =
+                "PID = '" + pid.replace(/'/g, "''") + "'";
+        } else {
+            query.where =
+                "PROPERTY_ADDRESS = '" +
+                address.replace(/'/g, "''") + "'";
+        }
+
+        const results = await cadastreLayer.queryFeatures(query);
+
+        if (!results.features.length) {
+            banner.textContent =
+                "Property not found in LIST Cadastre. Check the PID or address.";
+            grid.innerHTML = "";
+            return;
+        }
+
+        const property = results.features[0];
+
+        await runAssessment(property.geometry);
+    }
+
+    async function initialiseReport() {
+
+        await webmap.load();
         await view.when();
 
-        const screenshot = await view.takeScreenshot({
-            format: "png"
+        legend = new Legend({
+            view: view,
+            layerInfos: []
         });
 
-        printImage.src = screenshot.dataUrl;
+        view.ui.add(legend, "bottom-left");
 
-        await new Promise((resolve, reject) => {
-            if (printImage.complete && printImage.naturalWidth > 0) {
-                resolve();
-                return;
-            }
-            printImage.onload = resolve;
-            printImage.onerror = reject;
-        });
-
-        printButton.textContent = "PRINT / SAVE AS PDF";
-        printButton.disabled = false;
-
-        window.print();
-    } catch (error) {
-        console.error("Print error:", error);
-        printButton.textContent = "PRINT / SAVE AS PDF";
-        printButton.disabled = false;
-        alert("Unable to capture the map. Check the browser console.");
+        await findProperty();
     }
-};
 
-window.addEventListener("afterprint", function() {
-    if (viewRef) {
-        viewRef.resize();
-    }
+    mapReady = initialiseReport().catch(error => {
+
+        console.error("Report initialisation error:", error);
+
+        banner.textContent =
+            "Unable to complete property assessment. " +
+            (error.message || "Check browser console.");
+
+        throw error;
+    });
+
+    mapReady.catch(() => {});
+
+    window.printReport = async function() {
+
+        const printButton = document.querySelector(".button");
+        const printImage = document.getElementById("printMapImage");
+
+        try {
+
+            printButton.textContent = "Preparing report...";
+            printButton.disabled = true;
+
+            await mapReady;
+            await view.when();
+
+            const screenshot = await view.takeScreenshot({
+                format: "png"
+            });
+
+            printImage.src = screenshot.dataUrl;
+
+            await new Promise((resolve, reject) => {
+
+                if (
+                    printImage.complete &&
+                    printImage.naturalWidth > 0
+                ) {
+                    resolve();
+                    return;
+                }
+
+                printImage.onload = resolve;
+                printImage.onerror = reject;
+            });
+
+            printButton.textContent = "PRINT / SAVE AS PDF";
+            printButton.disabled = false;
+
+            window.print();
+
+        } catch (error) {
+
+            console.error("Print error:", error);
+
+            printButton.textContent = "PRINT / SAVE AS PDF";
+            printButton.disabled = false;
+
+            alert("Unable to prepare the report. Check browser console.");
+        }
+    };
+
+    window.addEventListener("afterprint", function() {
+        view.resize();
+    });
+
 });
 </script>
-
-</body>
-</html>
