@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Safer Hobart Property Intelligence Report</title>
+
+<link rel="stylesheet" href="https://js.arcgis.com/4.32/esri/themes/light/main.css">
+<script src="https://js.arcgis.com/4.32/"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+:root {
+    --blue: #155B78;
+    --dark-blue: #10465F;
+    --alert: #984B38;
+    --alert-bg: #F9EAE4;
+    --ok: #536B85;
+    --ok-bg: #EDF2F7;
+    --light-blue: #EDF4F7;
+    --border: #DCE6E9;
+    --text: #263943;
+    --muted: #71818A;
+}
+
+body {
+    margin: 0;
+    padding: 30px 15px;
+    background: #EEF2F4;
+    font-family: Arial, sans-serif;
+    color: var(--text);
+}
+
+.report {
+    max-width: 850px;
+    margin: auto;
+    background: white;
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 3px 20px #00000012;
+}
+
+.header {
+    background: linear-gradient(120deg, var(--dark-blue), var(--blue));
+    color: white;
+    padding: 25px 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.header h1 {
+    margin: 0 0 8px;
+    font-size: 24px;
+}
+
+.header p {
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.header-logo {
+    background: white;
+    padding: 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.header-logo img {
+    display: block;
+    width: 125px;
+    max-height: 65px;
+    object-fit: contain;
+}
+
+.print-page-logo {
+    display: none;
+}
+
+.section {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.section h2 {
+    margin: 0 0 15px;
+    font-size: 15px;
+    color: var(--blue);
+    border-bottom: 2px solid var(--light-blue);
+    padding-bottom: 10px;
+}
+
+.summary-banner {
+    background: var(--light-blue);
+    border-left: 4px solid var(--dark-blue);
+    padding: 14px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--dark-blue);
+    margin-bottom: 16px;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.hazard-card {
+    background: var(--ok-bg);
+    border-left: 4px solid var(--ok);
+    border-radius: 6px;
+    padding: 12px 14px;
+}
+
+.hazard-card.flagged {
+    background: var(--alert-bg);
+    border-left-color: var(--alert);
+}
+
+.hazard-card-title {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.hazard-card-status {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--ok);
+    margin-top: 4px;
+}
+
+.hazard-card.flagged .hazard-card-status {
+    color: var(--alert);
+}
+
+.hazard-card-detail {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.result {
+    background: var(--light-blue);
+    padding: 14px;
+    border-radius: 6px;
+    margin-top: 8px;
+    line-height: 1.6;
+}
+
+.label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 12px;
+    letter-spacing: .4px;
+}
+
+.value {
+    font-weight: bold;
+    margin-top: 4px;
+    color: var(--dark-blue);
+}
+
+.button {
+    display: block;
+    margin: 25px auto;
+    padding: 14px 25px;
+    border: none;
+    border-radius: 6px;
+    background: var(--blue);
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.button:hover {
+    background: var(--dark-blue);
+}
+
+.button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+#map {
+    width: 100%;
+    height: 430px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+#printMapImage {
+    display: none;
+    width: 100%;
+    height: 430px;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.map-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 15px;
+    font-size: 11px;
+    color: #514A5C;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.swatch {
+    width: 23px;
+    height: 14px;
+    flex-shrink: 0;
+    border: 1px solid #777;
+}
+
+.legend-heading {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--blue);
+    margin-top: 5px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--border);
+}
+
+.footer {
+    margin-top: 35px;
+    padding-top: 15px;
+    border-top: 2px solid var(--border);
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.landslide-record {
+    background: white;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--alert);
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 6px;
+}
+
+@media (max-width: 650px) {
+    .grid-2,
+    .map-legend {
+        grid-template-columns: 1fr;
+    }
+
+    .report {
+        padding: 20px;
+    }
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 22mm 12mm 12mm 12mm;
+    }
+
+    body {
+        background: white;
+        padding: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .report {
+        box-shadow: none;
+        max-width: none;
+        padding: 10px;
+        margin: 0;
+        border-radius: 0;
+    }
+
+    .button,
+    .esri-ui,
+    #map,
+    .header-logo {
+        display: none !important;
+    }
+
+    #printMapImage {
+        display: block !important;
+        width: 100%;
+        height: 430px;
+        object-fit: contain;
+    }
+
+    .print-page-logo {
+        display: block !important;
+        position: fixed;
+        top: -17mm;
+        right: 0;
+        z-index: 9999;
+    }
+
+    .print-page-logo img {
+        width: 105px;
+        max-height: 42px;
+        object-fit: contain;
+    }
+
+    .map-legend,
+    .section,
+    .header,
+    .hazard-card {
+        break-inside: avoid;
+    }
+
+    img {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="print-page-logo">
+    <img src="City%20of%20Hobart%20logo%20-%20Colour.png"
+         alt="Safer Hobart | City of Hobart">
+</div>
+
+<div class="report">
+
+    <div class="header">
+        <div>
+            <h1>SAFER HOBART PROPERTY INTELLIGENCE REPORT</h1>
+            <p>CITY OF HOBART | MASTER PROPERTY HAZARD ASSESSMENT</p>
+        </div>
+
+        <div class="header-logo">
+            <img src="City%20of%20Hobart%20logo%20-%20Colour.png"
+                 alt="City of Hobart logo">
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>01 — PROPERTY INFORMATION</h2>
+
+        <div class="label">PROPERTY PID</div>
+        <div class="value" id="pid">Loading...</div>
+
+        <div class="label">PROPERTY ADDRESS</div>
+        <div class="value" id="address">Loading...</div>
+    </div>
+
+    <div class="section">
+        <h2>02 — HAZARD ASSESSMENT SUMMARY</h2>
+
+        <div class="summary-banner" id="summaryBanner">
+            Running spatial hazard assessment...
+        </div>
+
+        <div class="grid-2" id="hazardGrid">
+            <div class="hazard-card">
+                <div class="hazard-card-title">Bushfire Prone Area</div>
+                <div class="hazard-card-status">Evaluating...</div>
+                <div class="hazard-card-detail">Querying layer</div>
+            </div>
+            <div class="hazard-card">
+                <div class="hazard-card-title">Fire History</div>
+                <div class="hazard-card-status">Evaluating...</div>
+                <div class="hazard-card-detail">Querying layer</div>
+            </div>
+            <div class="hazard-card">
+                <div class="hazard-card-title">Historical Landslides</div>
+                <div class="hazard-card-status">Evaluating...</div>
+                <div class="hazard-card-detail">Querying layer</div>
+            </div>
+            <div class="hazard-card">
+                <div class="hazard-card-title">Coastal Erosion</div>
+                <div class="hazard-card-status">Evaluating...</div>
+                <div class="hazard-card-detail">Querying layer</div>
+            </div>
+            <div class="hazard-card">
+                <div class="hazard-card-title">Coastal Inundation</div>
+                <div class="hazard-card-status">Evaluating...</div>
+                <div class="hazard-card-detail">Querying layer</div>
+            </div>
+            <div class="hazard-card">
+                <div class="hazard-card-title">Sea Level Rise 2050 &amp; 2100</div>
+                <div class="hazard-card-status">Evaluating...</div>
+                <div class="hazard-card-detail">Querying layer</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>03 — HISTORICAL LANDSLIDES</h2>
+        <div class="result" id="landslides">
+            Awaiting landslide assessment.
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>04 — PROPERTY LOCATION AND HAZARD MAP</h2>
+
+        <div id="map"></div>
+
+        <img id="printMapImage" alt="Property hazard map">
+
+        <div class="map-legend" id="legend">
+            <div class="legend-heading">MAP LEGEND</div>
+
+            <div class="legend-item">
+                <span class="swatch" style="background:white;border:2px solid #155B78;"></span>
+                Selected property
+            </div>
+
+            <div class="legend-item">
+                <span class="swatch" style="background:transparent;border:1px solid #858585;"></span>
+                Surrounding cadastre
+            </div>
+
+            <div class="legend-item">
+                <span class="swatch" style="background:#C84238;"></span>
+                High hazard
+            </div>
+
+            <div class="legend-item">
+                <span class="swatch" style="background:#E07A38;"></span>
+                Medium-Active hazard
+            </div>
+
+            <div class="legend-item">
+                <span class="swatch" style="background:#E2B048;"></span>
+                Medium hazard
+            </div>
+
+            <div class="legend-item">
+                <span class="swatch" style="background:#7DA869;"></span>
+                Low hazard
+            </div>
+
+            <div class="legend-item">
+                <span class="swatch" style="background:rgba(255,127,127,.8);border:1px solid #A80000;"></span>
+                Recent / Active landslide
+            </div>
+
+            <div class="legend-item">
+                <span class="swatch" style="background:rgba(117,179,255,.8);border:1px solid #004DA8;"></span>
+                Activity Unknown landslide
+            </div>
+        </div>
+    </div>
+
+    <button class="button" onclick="printReport()">
+        PRINT / SAVE AS PDF
+    </button>
+
+    <div class="footer">
+        SAFER HOBART | CITY OF HOBART PROPERTY INTELLIGENCE
+        <br><br>
+        This report is intended as an informational property assessment.
+        Refer to original datasets and relevant authorities for verification.
+    </div>
+
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+
+const pid = (params.get("pid") || "").trim();
+const address = (params.get("address") || "").trim();
+
+document.getElementById("pid").textContent = pid || "Not supplied";
+document.getElementById("address").textContent = address || "Not supplied";
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function renderHazardCard(title, status, detail, flagged) {
+    return `
+        <div class="hazard-card ${flagged ? "flagged" : ""}">
+            <div class="hazard-card-title">${escapeHTML(title)}</div>
+            <div class="hazard-card-status">${escapeHTML(status)}</div>
+            <div class="hazard-card-detail">${escapeHTML(detail)}</div>
+        </div>
+    `;
+}
+
+// ============================================
+// MAP & SPATIAL ASSESSMENT
+// ============================================
+
+require([
+    "esri/Map",
+    "esri/views/MapView",
+    "esri/layers/FeatureLayer",
+    "esri/Graphic",
+    "esri/core/reactiveUtils"
+], function(Map, MapView, FeatureLayer, Graphic, reactiveUtils) {
+
+    // Replace with your exact FeatureServer / MapServer URLs matching your web map layers
+    const cadastreURL =
+        "https://services1.arcgis.com/NHqdsnvwfSTg42I8/arcgis/rest/services/LIST_Cadastre_with_addresses/FeatureServer/0";
+    const bushfireURL = "";
+    const fireHistoryURL = "";
+    const historicalURL =
+        "https://data.stategrowth.tas.gov.au/ags/rest/services/MRT/GeohazardsWFS/MapServer/13";
+    const erosionURL = "";
+    const inundationURL = "";
+    const seaLevelURL = "";
+
+    const layers = [];
+
+    const historicalLayer = new FeatureLayer({
+        url: historicalURL,
+        title: "History - Landslide Polygon",
+        visible: true,
+        outFields: ["*"]
+    });
+    layers.push(historicalLayer);
+
+    const cadastreLayer = new FeatureLayer({
+        url: cadastreURL,
+        title: "LIST Cadastre",
+        visible: true,
+        opacity: 0.27,
+        outFields: ["*"]
+    });
+    layers.push(cadastreLayer);
+
+    const optionalLayers = {};
+    if (bushfireURL) {
+        optionalLayers.bushfire = new FeatureLayer({ url: bushfireURL, outFields: ["*"] });
+        layers.push(optionalLayers.bushfire);
+    }
+    if (fireHistoryURL) {
+        optionalLayers.fireHistory = new FeatureLayer({ url: fireHistoryURL, outFields: ["*"] });
+        layers.push(optionalLayers.fireHistory);
+    }
+    if (erosionURL) {
+        optionalLayers.erosion = new FeatureLayer({ url: erosionURL, outFields: ["HAZARD_BAND"] });
+        layers.push(optionalLayers.erosion);
+    }
+    if (inundationURL) {
+        optionalLayers.inundation = new FeatureLayer({ url: inundationURL, outFields: ["HAZARD_BAND"] });
+        layers.push(optionalLayers.inundation);
+    }
+    if (seaLevelURL) {
+        optionalLayers.seaLevel = new FeatureLayer({ url: seaLevelURL, outFields: ["TR2050_RU", "TR2100_RU"] });
+        layers.push(optionalLayers.seaLevel);
+    }
+
+    const map = new Map({
+        basemap: "gray-vector",
+        layers: layers
+    });
+
+    const view = new MapView({
+        container: "map",
+        map: map,
+        center: [147.33, -42.88],
+        zoom: 15,
+        constraints: {
+            minZoom: 15,
+            maxZoom: 15,
+            snapToZoom: false
+        },
+        navigation: {
+            mouseWheelZoomEnabled: false,
+            browserTouchPanEnabled: false
+        },
+        ui: {
+            components: []
+        }
+    });
+
+    async function countIntersecting(layer, geometry) {
+        if (!layer) return { count: null, features: [] };
+        await layer.load();
+        const q = layer.createQuery();
+        q.geometry = geometry;
+        q.spatialRelationship = "intersects";
+        q.returnGeometry = false;
+        q.outFields = ["*"];
+        const res = await layer.queryFeatures(q);
+        return { count: res.features.length, features: res.features };
+    }
+
+    function orderBands(features, orderList) {
+        const found = [];
+        for (const f of features) {
+            const val = String(f.attributes.HAZARD_BAND || "").trim();
+            if (val && !found.some(x => x.toUpperCase() === val.toUpperCase())) {
+                found.push(val);
+            }
+        }
+        const sorted = [];
+        for (const target of orderList) {
+            if (found.some(x => x.toUpperCase() === target.toUpperCase())) {
+                sorted.push(target);
+            }
+        }
+        return sorted;
+    }
+
+    async function runAssessments(geometry) {
+        const grid = document.getElementById("hazardGrid");
+        const banner = document.getElementById("summaryBanner");
+        const landslideEl = document.getElementById("landslides");
+
+        if (!geometry) {
+            banner.textContent = "Property geometry not found for the supplied PID or address.";
+            landslideEl.textContent = "No property geometry available for landslide lookup.";
+            return;
+        }
+
+        const [bf, fh, ls, er, inun, slr] = await Promise.all([
+            countIntersecting(optionalLayers.bushfire, geometry),
+            countIntersecting(optionalLayers.fireHistory, geometry),
+            countIntersecting(historicalLayer, geometry),
+            countIntersecting(optionalLayers.erosion, geometry),
+            countIntersecting(optionalLayers.inundation, geometry),
+            countIntersecting(optionalLayers.seaLevel, geometry)
+        ]);
+
+        const erosionBands = orderBands(er.features, ["High", "Medium", "Low", "Investigation", "Acceptable"]);
+        const inundationBands = orderBands(inun.features, ["High", "Medium", "Low", "Investigation"]);
+
+        let slr2050 = false;
+        let slr2100 = false;
+        for (const f of slr.features) {
+            if (String(f.attributes.TR2050_RU || "").trim() === "2050") slr2050 = true;
+            if (String(f.attributes.TR2100_RU || "").trim() === "2100") slr2100 = true;
+        }
+
+        let flaggedCount = 0;
+        const cards = [];
+
+        const bfFlag = (bf.count || 0) > 0;
+        if (bfFlag) flaggedCount++;
+        cards.push(renderHazardCard(
+            "Bushfire Prone Area",
+            bf.count === null ? "Service URL needed" : (bfFlag ? "Intersects" : "No intersection"),
+            bf.count === null ? "Add bushfireURL in script" : `${bf.count} intersecting features`,
+            bfFlag
+        ));
+
+        const fhFlag = (fh.count || 0) > 0;
+        if (fhFlag) flaggedCount++;
+        cards.push(renderHazardCard(
+            "Fire History",
+            fh.count === null ? "Service URL needed" : (fhFlag ? "Intersects" : "No intersection"),
+            fh.count === null ? "Add fireHistoryURL in script" : `${fh.count} intersecting features`,
+            fhFlag
+        ));
+
+        const lsFlag = ls.count > 0;
+        if (lsFlag) flaggedCount++;
+        cards.push(renderHazardCard(
+            "Historical Landslides",
+            lsFlag ? "Intersects" : "No intersection",
+            `${ls.count} intersecting records`,
+            lsFlag
+        ));
+
+        const erFlag = erosionBands.length > 0;
+        if (erFlag) flaggedCount++;
+        cards.push(renderHazardCard(
+            "Coastal Erosion",
+            er.count === null ? "Service URL needed" : (erFlag ? "Intersects" : "No intersection"),
+            er.count === null ? "Add erosionURL in script" : (erFlag ? erosionBands.join(", ") : "No mapped classifications"),
+            erFlag
+        ));
+
+        const inunFlag = inundationBands.length > 0;
+        if (inunFlag) flaggedCount++;
+        cards.push(renderHazardCard(
+            "Coastal Inundation",
+            inun.count === null ? "Service URL needed" : (inunFlag ? "Intersects" : "No intersection"),
+            inun.count === null ? "Add inundationURL in script" : (inunFlag ? inundationBands.join(", ") : "No mapped classifications"),
+            inunFlag
+        ));
+
+        if (slr2050) flaggedCount++;
+        if (slr2100) flaggedCount++;
+        cards.push(renderHazardCard(
+            "Sea Level Rise (2050 / 2100)",
+            slr.count === null ? "Service URL needed" : ((slr2050 || slr2100) ? "Identified" : "Not identified"),
+            slr.count === null ? "Add seaLevelURL in script" : `2050: ${slr2050 ? "Identified" : "Not identified"} | 2100: ${slr2100 ? "Identified" : "Not identified"}`, slr2050 \vert{}\vert{} slr2100 ));  grid.innerHTML = cards.join(""); banner.innerHTML = `<strong>${flaggedCount}</strong> hazard assessment categories identified as intersecting or having a projection identified.`;
+
+        if (!ls.features.length) {
+            landslideEl.textContent = "No historical landslide records found.";
+        } else {
+            landslideEl.innerHTML = ls.features.map(f => {
+                const idVal = f.attributes.ID_LANDSLIDE || "Not specified";
+                const actVal = f.attributes.ACTIVITY_STATE || "Not specified";
+                return `
+                    <div class="landslide-record">
+                        <strong style="color:#984B38;">Landslide ID: ${escapeHTML(idVal)}</strong>
+                        <div style="margin-top:6px;font-size:12px
