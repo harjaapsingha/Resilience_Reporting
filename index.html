@@ -203,38 +203,6 @@ body {
     border-radius: 6px;
 }
 
-.map-legend {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 15px;
-    font-size: 11px;
-    color: #514A5C;
-}
-
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-}
-
-.swatch {
-    width: 23px;
-    height: 14px;
-    flex-shrink: 0;
-    border: 1px solid #777;
-}
-
-.legend-heading {
-    grid-column: 1 / -1;
-    font-size: 12px;
-    font-weight: bold;
-    color: var(--blue);
-    margin-top: 5px;
-    padding-bottom: 7px;
-    border-bottom: 1px solid var(--border);
-}
-
 .footer {
     margin-top: 35px;
     padding-top: 15px;
@@ -245,8 +213,7 @@ body {
 }
 
 @media (max-width: 650px) {
-    .grid-2,
-    .map-legend {
+    .grid-2 {
         grid-template-columns: 1fr;
     }
 
@@ -304,7 +271,6 @@ body {
         object-fit: contain;
     }
 
-    .map-legend,
     .section,
     .header,
     .hazard-card {
@@ -397,50 +363,6 @@ body {
         <div id="map"></div>
 
         <img id="printMapImage" alt="Property hazard map">
-
-        <div class="map-legend" id="legend">
-            <div class="legend-heading">MAP LEGEND</div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:white;border:2px solid #155B78;"></span>
-                Selected property
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:transparent;border:1px solid #858585;"></span>
-                Surrounding cadastre
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:#C84238;"></span>
-                High hazard
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:#E07A38;"></span>
-                Medium-Active hazard
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:#E2B048;"></span>
-                Medium hazard
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:#7DA869;"></span>
-                Low hazard
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:rgba(255,127,127,.8);border:1px solid #A80000;"></span>
-                Recent / Active landslide
-            </div>
-
-            <div class="legend-item">
-                <span class="swatch" style="background:rgba(117,179,255,.8);border:1px solid #004DA8;"></span>
-                Activity Unknown landslide
-            </div>
-        </div>
     </div>
 
     <button class="button" onclick="printReport()">
@@ -488,9 +410,8 @@ function renderHazardCard(title, status, detail, flagged) {
 
 require([
     "esri/WebMap",
-    "esri/views/MapView",
-    "esri/widgets/Legend"
-], function(WebMap, MapView, Legend) {
+    "esri/views/MapView"
+], function(WebMap, MapView) {
 
     const WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 
@@ -514,8 +435,6 @@ require([
         "Coastal Projected Sea Level Rise",
         "Historical Landslides"
     ];
-
-    let legend;
 
     function findLayer(layerName) {
         return webmap.allLayers.find(layer =>
@@ -823,19 +742,6 @@ require([
             "<strong>" + flaggedCount + "</strong> hazard categories " +
             "identified as intersecting the selected property.";
 
-        // Update the map legend to reflect the actual visible layers.
-
-        if (legend) {
-            legend.layerInfos = hazardNames
-                .filter(name => {
-                    const layer = layerResults[name];
-                    return layer && layer.visible;
-                })
-                .map(name => ({
-                    layer: layerResults[name]
-                }));
-        }
-
         await view.when();
 
         await view.goTo({
@@ -913,15 +819,6 @@ require([
     const mapReady = (async function() {
 
         await view.when();
-
-        // Dynamic legend based on the Web Map's actual symbology.
-
-        legend = new Legend({
-            view: view,
-            layerInfos: []
-        });
-
-        view.ui.add(legend, "bottom-left");
 
         await findProperty();
 
