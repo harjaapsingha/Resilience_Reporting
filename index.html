@@ -9,7 +9,7 @@
 <script src="https://js.arcgis.com/4.32/"></script>
 
 <style>
-- { box-sizing: border-box; }
+* { box-sizing: border-box; }
 
 :root {
     --blue: #155B78;
@@ -410,8 +410,10 @@ function renderHazardCard(title, status, detail, flagged) {
 
 require([
     "esri/WebMap",
-    "esri/views/MapView"
-], function(WebMap, MapView) {
+    "esri/views/MapView",
+    "esri/layers/GraphicsLayer",
+    "esri/Graphic"
+], function(WebMap, MapView, GraphicsLayer, Graphic) {
 
     const WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 
@@ -419,6 +421,10 @@ require([
         portalItem: {
             id: WEBMAP_ID
         }
+    });
+
+    const highlightLayer = new GraphicsLayer({
+        title: "Selected Property"
     });
 
     const view = new MapView({
@@ -446,6 +452,26 @@ require([
         return webmap.allLayers.find(layer =>
             layer.title.toLowerCase().includes("cadastre")
         );
+    }
+
+    function highlightProperty(geometry) {
+        highlightLayer.removeAll();
+        if (!geometry) return;
+
+        const graphic = new Graphic({
+            geometry: geometry,
+            symbol: {
+                type: "simple-fill",
+                color: [21, 91, 120, 0.2],
+                outline: {
+                    type: "simple-line",
+                    color: [21, 91, 120, 1],
+                    width: 2.5
+                }
+            }
+        });
+
+        highlightLayer.add(graphic);
     }
 
     async function queryIntersection(layer, geometry, fields) {
@@ -532,6 +558,8 @@ require([
 
             return;
         }
+
+        highlightProperty(geometry);
 
         // Query every hazard layer against the selected property.
 
@@ -768,6 +796,10 @@ require([
         }
 
         await webmap.load();
+
+        if (!webmap.layers.includes(highlightLayer)) {
+            webmap.add(highlightLayer);
+        }
 
         const cadastreLayer = findCadastre();
 
