@@ -96,6 +96,57 @@ body {
     padding-bottom: 10px;
 }
 
+.intro-section {
+    background: var(--light-blue);
+    border-left: 4px solid var(--blue);
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.intro-content {
+    flex: 1;
+}
+
+.intro-content h2 {
+    border-bottom-color: var(--border);
+}
+
+.intro-content p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.intro-content p:last-child {
+    margin-bottom: 0;
+}
+
+.intro-content a {
+    color: var(--blue);
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+.intro-content a:hover {
+    color: var(--dark-blue);
+}
+
+.intro-image {
+    flex-shrink: 0;
+    width: 210px;
+}
+
+.intro-image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    background: white;
+}
+
 .summary-banner {
     background: var(--light-blue);
     border-left: 4px solid var(--dark-blue);
@@ -217,6 +268,15 @@ body {
         grid-template-columns: 1fr;
     }
 
+    .intro-section {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .intro-image {
+        width: 100%;
+    }
+
     .report {
         padding: 20px;
     }
@@ -303,6 +363,23 @@ body {
         <div class="header-logo">
             <img src="City%20of%20Hobart%20logo%20-%20Colour.png"
                  alt="City of Hobart logo">
+        </div>
+    </div>
+
+    <div class="section intro-section">
+        <div class="intro-content">
+            <h2>RESILIENT HOBART — STRONGER STREETS, SAFER HOMES</h2>
+            <p>
+                When severe weather, floods, or bushfires strike, the most resilient communities are the ones that prepared together beforehand. Do not wait for an emergency to figure out your plan.
+            </p>
+            <p>
+                <strong>Resilient Hobart</strong> empowers locals to be champions for a safer, more connected city—whether that is checking in with neighbours, preparing your property, or backing local initiatives. Take the next step today: <strong>Get Connected</strong>, <strong>Get Ready</strong>, and <strong>Get Active</strong>, and visit <a href="https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart" target="_blank" rel="noopener noreferrer">Resilient Hobart — City of Hobart</a> for local programs, resources, and newsletter updates.
+            </p>
+        </div>
+
+        <div class="intro-image">
+            <img src="Resilient%20Hobart.png"
+                 alt="Resilient Hobart community program">
         </div>
     </div>
 
@@ -443,14 +520,15 @@ require([
     ];
 
     function findLayer(layerName) {
+        const target = String(layerName || "").trim().toLowerCase();
         return webmap.allLayers.find(layer =>
-            layer.title === layerName
+            String(layer.title || "").trim().toLowerCase() === target
         );
     }
 
     function findCadastre() {
         return webmap.allLayers.find(layer =>
-            layer.title.toLowerCase().includes("cadastre")
+            String(layer.title || "").toLowerCase().includes("cadastre")
         );
     }
 
@@ -480,11 +558,16 @@ require([
             return null;
         }
 
-        await layer.load();
+        if (typeof layer.load === "function") {
+            await layer.load();
+        }
 
-        if (layer.type !== "feature") {
+        if (
+            typeof layer.createQuery !== "function" ||
+            typeof layer.queryFeatures !== "function"
+        ) {
             throw new Error(
-                layer.title + " is not a Feature Layer."
+                layer.title + " does not support feature queries (type: " + layer.type + ")."
             );
         }
 
@@ -738,7 +821,7 @@ require([
                 assessments.push({
                     title: name,
                     status: "Unable to assess",
-                    detail: "Check layer access or service configuration",
+                    detail: error && error.message ? error.message : "Check layer access or service configuration",
                     flagged: false
                 });
             }
