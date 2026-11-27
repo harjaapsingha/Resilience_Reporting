@@ -9,7 +9,7 @@
 <script src="https://js.arcgis.com/4.32/"></script>
 
 <style>
-* { box-sizing: border-box; }
+- { box-sizing: border-box; }
 
 :root {
     --blue: #155B78;
@@ -146,6 +146,14 @@ body {
     margin-top: 4px;
 }
 
+.result {
+    background: var(--light-blue);
+    padding: 14px;
+    border-radius: 6px;
+    margin-top: 8px;
+    line-height: 1.6;
+}
+
 .label {
     font-size: 11px;
     color: var(--muted);
@@ -195,41 +203,6 @@ body {
     border-radius: 6px;
 }
 
-#printLegend {
-    display: none;
-    margin-top: 14px;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: #FAFBFD;
-    font-size: 11px;
-}
-
-.print-legend-title {
-    font-weight: bold;
-    color: var(--blue);
-    margin-bottom: 8px;
-}
-
-.print-legend-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
-.print-legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.print-legend-swatch {
-    width: 18px;
-    height: 12px;
-    border: 1px solid #666;
-    flex-shrink: 0;
-}
-
 .footer {
     margin-top: 35px;
     padding-top: 15px;
@@ -240,8 +213,7 @@ body {
 }
 
 @media (max-width: 650px) {
-    .grid-2,
-    .print-legend-list {
+    .grid-2 {
         grid-template-columns: 1fr;
     }
 
@@ -278,12 +250,8 @@ body {
         display: none !important;
     }
 
-    #printMapImage,
-    #printLegend {
-        display: block !important;
-    }
-
     #printMapImage {
+        display: block !important;
         width: 100%;
         height: 430px;
         object-fit: contain;
@@ -303,7 +271,6 @@ body {
         object-fit: contain;
     }
 
-    #printLegend,
     .section,
     .header,
     .hazard-card {
@@ -396,16 +363,6 @@ body {
         <div id="map"></div>
 
         <img id="printMapImage" alt="Property hazard map">
-
-        <div id="printLegend">
-            <div class="print-legend-title">MAP LEGEND</div>
-            <div class="print-legend-list" id="printLegendList">
-                <div class="print-legend-item">
-                    <span class="print-legend-swatch" style="background:rgba(21,91,120,0.18);border:2px solid #155B78;"></span>
-                    Selected Property
-                </div>
-            </div>
-        </div>
     </div>
 
     <button class="button" onclick="printReport()">
@@ -453,11 +410,8 @@ function renderHazardCard(title, status, detail, flagged) {
 
 require([
     "esri/WebMap",
-    "esri/views/MapView",
-    "esri/layers/GraphicsLayer",
-    "esri/Graphic",
-    "esri/widgets/Legend"
-], function(WebMap, MapView, GraphicsLayer, Graphic, Legend) {
+    "esri/views/MapView"
+], function(WebMap, MapView) {
 
     const WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 
@@ -465,11 +419,6 @@ require([
         portalItem: {
             id: WEBMAP_ID
         }
-    });
-
-    const highlightLayer = new GraphicsLayer({
-        title: "Selected Property",
-        listMode: "show"
     });
 
     const view = new MapView({
@@ -487,8 +436,6 @@ require([
         "Historical Landslides"
     ];
 
-    let legend;
-
     function findLayer(layerName) {
         return webmap.allLayers.find(layer =>
             layer.title === layerName
@@ -499,51 +446,6 @@ require([
         return webmap.allLayers.find(layer =>
             layer.title.toLowerCase().includes("cadastre")
         );
-    }
-
-    function highlightProperty(geometry) {
-        highlightLayer.removeAll();
-        if (!geometry) return;
-
-        const graphic = new Graphic({
-            geometry: geometry,
-            symbol: {
-                type: "simple-fill",
-                color: [21, 91, 120, 0.18],
-                outline: {
-                    type: "simple-line",
-                    color: [21, 91, 120, 1],
-                    width: 2.5
-                }
-            }
-        });
-
-        highlightLayer.add(graphic);
-    }
-
-    function syncPrintLegend(visibleLayers) {
-        const listEl = document.getElementById("printLegendList");
-        if (!listEl) return;
-
-        const items = [
-            `
-            <div class="print-legend-item">
-                <span class="print-legend-swatch" style="background:rgba(21,91,120,0.18);border:2px solid #155B78;"></span>
-                <span>Selected Property</span>
-            </div>
-            `
-        ];
-
-        for (const layer of visibleLayers) {
-            items.push(`
-                <div class="print-legend-item">
-                    <span class="print-legend-swatch" style="background:#155B78;"></span>
-                    <span>${escapeHTML(layer.title)}</span>
-                </div>
-            `);
-        }
-
-        listEl.innerHTML = items.join("");
     }
 
     async function queryIntersection(layer, geometry, fields) {
@@ -628,12 +530,8 @@ require([
 
             grid.innerHTML = "";
 
-            syncPrintLegend([]);
-
             return;
         }
-
-        highlightProperty(geometry);
 
         // Query every hazard layer against the selected property.
 
@@ -844,19 +742,6 @@ require([
             "<strong>" + flaggedCount + "</strong> hazard categories " +
             "identified as intersecting the selected property.";
 
-        const activeLayers = hazardNames
-            .map(name => layerResults[name])
-            .filter(layer => layer && layer.visible);
-
-        if (legend) {
-            legend.layerInfos = [
-                { layer: highlightLayer },
-                ...activeLayers.map(layer => ({ layer }))
-            ];
-        }
-
-        syncPrintLegend(activeLayers);
-
         await view.when();
 
         await view.goTo({
@@ -884,5 +769,129 @@ require([
 
         await webmap.load();
 
-        if (!webmap.layers.includes(highlightLayer)) {
-            web
+        const cadastreLayer = findCadastre();
+
+        if (!cadastreLayer) {
+
+            throw new Error(
+                "LIST Cadastre layer could not be found in Web Map."
+            );
+        }
+
+        await cadastreLayer.load();
+
+        const query = cadastreLayer.createQuery();
+
+        query.returnGeometry = true;
+        query.outFields = ["*"];
+        query.num = 10;
+
+        if (pid) {
+
+            query.where =
+                "PID = '" + pid.replace(/'/g, "''") + "'";
+
+        } else {
+
+            query.where =
+                "PROPERTY_ADDRESS = '" +
+                address.replace(/'/g, "''") +
+                "'";
+        }
+
+        const results = await cadastreLayer.queryFeatures(query);
+
+        if (!results.features.length) {
+
+            banner.textContent =
+                "Property not found in LIST Cadastre.";
+
+            document.getElementById("hazardGrid").innerHTML = "";
+
+            return;
+        }
+
+        const property = results.features[0];
+
+        await runAssessment(property.geometry);
+    }
+
+    const mapReady = (async function() {
+
+        await view.when();
+
+        await findProperty();
+
+    })().catch(error => {
+
+        console.error("Report initialisation error:", error);
+
+        document.getElementById("summaryBanner").textContent =
+            "Unable to complete the property assessment. Check the browser console.";
+    });
+
+    // PRINT / SAVE AS PDF
+
+    window.printReport = async function() {
+
+        const printButton = document.querySelector(".button");
+
+        const printImage =
+            document.getElementById("printMapImage");
+
+        try {
+
+            printButton.textContent = "Preparing map...";
+            printButton.disabled = true;
+
+            await mapReady;
+
+            await view.when();
+
+            const screenshot = await view.takeScreenshot({
+                format: "png"
+            });
+
+            printImage.src = screenshot.dataUrl;
+
+            await new Promise((resolve, reject) => {
+
+                if (
+                    printImage.complete &&
+                    printImage.naturalWidth > 0
+                ) {
+                    resolve();
+                    return;
+                }
+
+                printImage.onload = resolve;
+                printImage.onerror = reject;
+            });
+
+            printButton.textContent = "PRINT / SAVE AS PDF";
+            printButton.disabled = false;
+
+            window.print();
+
+        } catch (error) {
+
+            console.error("Print error:", error);
+
+            printButton.textContent = "PRINT / SAVE AS PDF";
+            printButton.disabled = false;
+
+            alert(
+                "Unable to capture the map. Check the browser console."
+            );
+        }
+    };
+
+    window.addEventListener("afterprint", function() {
+        view.resize();
+    });
+
+});
+</script>
+
+</body>
+</html>
