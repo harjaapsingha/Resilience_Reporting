@@ -552,6 +552,19 @@ require([
         highlightLayer.add(graphic);
     }
 
+    function stripZM(geometry) {
+        if (!geometry) return null;
+        const clean = geometry.clone();
+        clean.hasZ = false;
+        clean.hasM = false;
+        if (clean.rings) {
+            clean.rings = clean.rings.map(ring =>
+                ring.map(coord => [coord[0], coord[1]])
+            );
+        }
+        return clean;
+    }
+
     async function queryIntersection(layer, geometry, fields) {
 
         if (!layer) {
@@ -562,26 +575,54 @@ require([
             await layer.load();
         }
 
-        if (
-            typeof layer.createQuery !== "function" ||
-            typeof layer.queryFeatures !== "function"
-        ) {
-            throw new Error(
-                layer.title + " does not support feature queries (type: " + layer.type + ")."
-            );
+        const cleanGeometry = stripZM(geometry);
+
+        if (typeof layer.createQuery === "function" && typeof layer.queryFeatures === "function") {
+            const query = layer.createQuery();
+            query.geometry = cleanGeometry;
+            query.inSpatialReference = cleanGeometry.spatialReference;
+            query.spatialRelationship = "intersects";
+            query.returnGeometry = false;
+            query.outFields = fields || ["OBJECTID"];
+            query.num = 500;
+
+            try {
+                const result = await layer.queryFeatures(query);
+                return result.features;
+            } catch (layerQueryErr) {
+                try {
+                    const layerView = await view.whenLayerView(layer);
+                    if (layerView && typeof layerView.queryFeatures === "function") {
+                        const lvQuery = layerView.createQuery
+                            ? layerView.createQuery()
+                            : layer.createQuery();
+                        lvQuery.geometry = cleanGeometry;
+                        lvQuery.spatialRelationship = "intersects";
+                        lvQuery.returnGeometry = false;
+                        lvQuery.outFields = fields || ["OBJECTID"];
+                        const lvResult = await layerView.queryFeatures(lvQuery);
+                        return lvResult.features;
+                    }
+                } catch (lvErr) {
+                    // Fall through to extent fallback below
+                }
+
+                const extentQuery = layer.createQuery();
+                extentQuery.geometry = cleanGeometry.extent;
+                extentQuery.inSpatialReference = cleanGeometry.spatialReference;
+                extentQuery.spatialRelationship = "intersects";
+                extentQuery.returnGeometry = false;
+                extentQuery.outFields = ["*"];
+                extentQuery.num = 500;
+
+                const extentResult = await layer.queryFeatures(extentQuery);
+                return extentResult.features;
+            }
         }
 
-        const query = layer.createQuery();
-
-        query.geometry = geometry;
-        query.spatialRelationship = "intersects";
-        query.returnGeometry = false;
-        query.outFields = fields || ["OBJECTID"];
-        query.num = 2000;
-
-        const result = await layer.queryFeatures(query);
-
-        return result.features;
+        throw new Error(
+            layer.title + " does not support feature queries (type: " + layer.type + ")."
+        );
     }
 
     function uniqueValues(features, field) {
