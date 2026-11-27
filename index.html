@@ -439,7 +439,7 @@ require([
         "Coastal Erosion Hazard Bands",
         "Coastal Inundation Hazard Bands",
         "Coastal Projected Sea Level Rise",
-        "Historical Landslides"
+        "History - Landslide Polygon"
     ];
 
     function findLayer(layerName) {
@@ -716,10 +716,10 @@ require([
 
                 // Historical landslides assessment
 
-                else if (name === "Historical Landslides") {
+                else if (name === "History - Landslide Polygon") {
 
                     assessments.push({
-                        title: name,
+                        title: "Historical Landslides",
                         status: intersects ? "Yes" : "No",
                         detail: intersects
                             ? features.length + " intersecting features"
