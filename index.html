@@ -289,7 +289,7 @@ body {
 @media print {
     @page {
         size: A4;
-        margin: 22mm 12mm 12mm 12mm;
+        margin: 14mm 12mm 12mm 12mm;
     }
 
     body {
@@ -311,28 +311,27 @@ body {
     .button,
     .esri-ui,
     #map,
-    .header-logo {
+    .print-page-logo {
         display: none !important;
+    }
+
+    .header-logo {
+        display: block !important;
+        background: white !important;
+        padding: 8px !important;
+        border-radius: 6px !important;
+    }
+
+    .header-logo img {
+        width: 125px !important;
+        max-height: 65px !important;
+        object-fit: contain !important;
     }
 
     #printMapImage {
         display: block !important;
         width: 100%;
         height: 430px;
-        object-fit: contain;
-    }
-
-    .print-page-logo {
-        display: block !important;
-        position: fixed;
-        top: -17mm;
-        right: 0;
-        z-index: 9999;
-    }
-
-    .print-page-logo img {
-        width: 105px;
-        max-height: 42px;
         object-fit: contain;
     }
 
@@ -352,17 +351,12 @@ body {
 
 <body>
 
-<div class="print-page-logo">
-    <img src="City%20of%20Hobart%20logo%20-%20Colour.png"
-         alt="Safer Hobart | City of Hobart">
-</div>
-
 <div class="report">
 
     <div class="header">
         <div>
             <h1>Safer Hobart Property Intelligence Report</h1>
-            <p>City of Hobart | Master Property Hazard Assessment</p>
+            <p>CITY OF HOBART | MASTER PROPERTY HAZARD ASSESSMENT</p>
         </div>
 
         <div class="header-logo">
