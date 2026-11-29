@@ -81,8 +81,20 @@ body {
     display: none;
 }
 
+.action-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+
+.action-bar .button {
+    margin: 0;
+    padding: 10px 18px;
+    font-size: 13px;
+}
+
 .section {
-    margin-top: 24px;
+    margin-top: 20px;
     padding: 20px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -295,6 +307,7 @@ body {
         border-radius: 0;
     }
 
+    .action-bar,
     .button,
     .esri-ui,
     #map,
@@ -348,14 +361,20 @@ body {
 
     <div class="header">
         <div>
-            <h1>SAFER HOBART PROPERTY REPORT</h1>
-            <p>CITY OF HOBART | PROPERTY HAZARD ASSESSMENT</p>
+            <h1>SAFER HOBART PROPERTY INTELLIGENCE REPORT</h1>
+            <p>CITY OF HOBART | MASTER PROPERTY HAZARD ASSESSMENT</p>
         </div>
 
         <div class="header-logo">
             <img src="City%20of%20Hobart%20logo%20-%20Colour.png"
                  alt="City of Hobart logo">
         </div>
+    </div>
+
+    <div class="action-bar">
+        <button type="button" class="button" onclick="printReport()">
+            PRINT / SAVE AS PDF
+        </button>
     </div>
 
     <div class="section intro-section">
@@ -427,14 +446,14 @@ body {
     </div>
 
     <div class="section">
-        <h2>03 — PROPERTY LOCATION AND HAZARD MAP</h2>
+        <h2>04 — PROPERTY LOCATION AND HAZARD MAP</h2>
 
         <div id="map"></div>
 
         <img id="printMapImage" alt="Property hazard map">
     </div>
 
-    <button class="button" onclick="printReport()">
+    <button type="button" class="button" onclick="printReport()">
         PRINT / SAVE AS PDF
     </button>
 
@@ -876,12 +895,14 @@ require([
     });
 
     window.printReport = async function() {
-        const printButton = document.querySelector(".button");
+        const buttons = document.querySelectorAll(".button");
         const printImage = document.getElementById("printMapImage");
 
         try {
-            printButton.textContent = "Preparing map...";
-            printButton.disabled = true;
+            buttons.forEach(btn => {
+                btn.textContent = "Preparing map...";
+                btn.disabled = true;
+            });
 
             await mapReady;
             await view.when();
@@ -901,14 +922,18 @@ require([
                 printImage.onerror = reject;
             });
 
-            printButton.textContent = "PRINT / SAVE AS PDF";
-            printButton.disabled = false;
+            buttons.forEach(btn => {
+                btn.textContent = "PRINT / SAVE AS PDF";
+                btn.disabled = false;
+            });
 
             window.print();
         } catch (error) {
             console.error("Print error:", error);
-            printButton.textContent = "PRINT / SAVE AS PDF";
-            printButton.disabled = false;
+            buttons.forEach(btn => {
+                btn.textContent = "PRINT / SAVE AS PDF";
+                btn.disabled = false;
+            });
             alert("Unable to capture the map. Check the browser console.");
         }
     };
