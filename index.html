@@ -16,6 +16,7 @@
     --dark-blue: #10465F;
     --alert: #984B38;
     --alert-bg: #F9EAE4;
+    --alert-border: #E5B8AC;
     --ok: #536B85;
     --ok-bg: #EDF2F7;
     --light-blue: #EDF4F7;
@@ -203,6 +204,68 @@ body {
     font-size: 11px;
     color: var(--muted);
     margin-top: 4px;
+}
+
+.guidance-item {
+    background: var(--alert-bg);
+    border-left: 4px solid var(--alert);
+    border-radius: 6px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+}
+
+.guidance-item:last-child {
+    margin-bottom: 0;
+}
+
+.guidance-item-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--alert);
+    margin: 0 0 8px;
+    break-after: avoid;
+}
+
+.guidance-item p {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text);
+    margin: 0 0 8px;
+}
+
+.guidance-item-subheading {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--dark-blue);
+    margin: 10px 0 4px;
+    break-after: avoid;
+}
+
+.guidance-item ul {
+    margin: 4px 0 10px;
+    padding-left: 18px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+}
+
+.guidance-item li {
+    margin-bottom: 4px;
+}
+
+.guidance-item-link {
+    margin-top: 8px;
+}
+
+.guidance-item a {
+    color: var(--blue);
+    font-weight: bold;
+    font-size: 12.5px;
+    text-decoration: underline;
+}
+
+.guidance-item a:hover {
+    color: var(--dark-blue);
 }
 
 .label {
@@ -451,8 +514,13 @@ body {
         </div>
     </div>
 
+    <div class="section" id="guidanceSection" style="display: none;">
+        <h2>03 — RELEVANT HAZARD INFORMATION</h2>
+        <div id="guidanceList"></div>
+    </div>
+
     <div class="section">
-        <h2>03 — PROPERTY LOCATION AND HAZARD MAP</h2>
+        <h2>04 — PROPERTY LOCATION AND HAZARD MAP</h2>
 
         <div id="map"></div>
 
@@ -484,6 +552,84 @@ const address = (params.get("address") || "").trim();
 document.getElementById("pid").textContent = pid || "Not supplied";
 document.getElementById("address").textContent = address || "Not supplied";
 
+// Sample placeholder content — replace with your full hazard text when ready
+const hazardGuidance = {
+    "Bushfire Prone Area": {
+        heading: "Bushfire Prone Area — Sample Guidance",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects a mapped Bushfire Prone Area. Properties in or near bushfire-prone vegetation can experience radiant heat, windborne embers, and smoke during high fire-danger days.",
+            "Sample paragraph 2: Future building extensions, outbuildings, or changes of use may involve bushfire hazard assessment requirements and planning/building standards."
+        ],
+        bullets: [
+            "Sample action: Review and rehearse a household Bushfire Survival Plan before summer.",
+            "Sample action: Clear dry leaves, twigs, and flammable debris from gutters, decks, and around structures.",
+            "Sample action: Keep access clear for emergency vehicles and check water supply readiness."
+        ],
+        linkText: "Tasmania Fire Service — Bushfire Guidance",
+        linkUrl: "https://www.fire.tas.gov.au/"
+    },
+    "Fire History": {
+        heading: "Fire History — Sample Guidance",
+        paragraphs: [
+            "Sample paragraph 1: Historical fire records intersect or sit adjacent to this property. Past fire events help show how local vegetation and terrain behave over time."
+        ],
+        bullets: [
+            "Sample action: Observe vegetation fuel build-up and regeneration around the parcel.",
+            "Sample action: Check local council and fire service rules before undertaking hazard-reduction burning."
+        ],
+        linkText: "Tasmania Fire Service — Fire Safety Information",
+        linkUrl: "https://www.fire.tas.gov.au/"
+    },
+    "Coastal Erosion Hazard Bands": {
+        heading: "Coastal Erosion Hazard Bands — Sample Guidance",
+        paragraphs: [
+            "Sample paragraph 1: Mapped coastal erosion hazard bands intersect this property. Shoreline positions can shift over time due to wave energy, storms, and coastal processes."
+        ],
+        bullets: [
+            "Sample action: Monitor ground stability, drainage outlets, and any retaining walls or coastal structures.",
+            "Sample action: Consider long-term coastal hazard implications early when planning renovations or works."
+        ],
+        linkText: "City of Hobart — Resilient Hobart Resources",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    "Coastal Inundation Hazard Bands": {
+        heading: "Coastal Inundation Hazard Bands — Sample Guidance",
+        paragraphs: [
+            "Sample paragraph 1: Mapped coastal inundation hazard bands intersect this property, indicating areas potentially affected by elevated water levels or storm surge."
+        ],
+        bullets: [
+            "Sample action: Check low-lying ground levels, sub-floor areas, and overland drainage paths.",
+            "Sample action: Know how to move important items or vehicles to higher ground ahead of severe coastal weather."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    "Coastal Projected Sea Level Rise": {
+        heading: "Coastal Projected Sea Level Rise — Sample Guidance",
+        paragraphs: [
+            "Sample paragraph 1: Projected sea level rise mapping (2050 and/or 2100) intersects this parcel. Long-term sea level rise can increase the frequency and reach of high tides and storm surges."
+        ],
+        bullets: [
+            "Sample action: Factor multi-decade sea level projections into long-term property maintenance and upgrades.",
+            "Sample action: Check relevant planning scheme provisions and coastal hazard guidance for future works."
+        ],
+        linkText: "City of Hobart — Resilient Hobart Resources",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    "Historical Landslides": {
+        heading: "Historical Landslides — Sample Guidance",
+        paragraphs: [
+            "Sample paragraph 1: Historical landslide mapping intersects or borders this location, indicating past slope movement or instability in the surrounding area."
+        ],
+        bullets: [
+            "Sample action: Watch for signs of ground movement such as new cracks in walls or paving, tilting trees, or water seepage.",
+            "Sample action: Avoid unapproved cut-and-fill earthworks or concentrating stormwater runoff onto slopes."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    }
+};
+
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
         "&": "&amp;",
@@ -494,6 +640,14 @@ function escapeHTML(value) {
     })[char]);
 }
 
+function sanitizeUrl(url) {
+    const trimmed = String(url || "").trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed;
+    }
+    return "";
+}
+
 function renderHazardCard(title, status, detail, flagged) {
     return `
         <div class="hazard-card ${flagged ? "flagged" : ""}">
@@ -502,6 +656,63 @@ function renderHazardCard(title, status, detail, flagged) {
             <div class="hazard-card-detail">${escapeHTML(detail)}</div>
         </div>
     `;
+}
+
+function renderGuidanceItem(entry) {
+    const heading = escapeHTML(entry.heading || entry.title || "Hazard Information");
+
+    const paragraphsHtml = Array.isArray(entry.paragraphs)
+        ? entry.paragraphs.map(p => `<p>${escapeHTML(p)}</p>`).join("")
+        : "";
+
+    const bulletsHtml = Array.isArray(entry.bullets) && entry.bullets.length > 0
+        ? `
+            <div class="guidance-item-subheading">Key Things to Consider</div>
+            <ul>
+                ${entry.bullets.map(b => `<li>${escapeHTML(b)}</li>`).join("")}
+            </ul>
+        `
+        : "";
+
+    const safeUrl = sanitizeUrl(entry.linkUrl);
+    const linkHtml = safeUrl
+        ? `
+            <div class="guidance-item-link">
+                <a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHTML(entry.linkText || safeUrl)}</a>
+            </div>
+        `
+        : "";
+
+    return `
+        <div class="guidance-item">
+            <h3 class="guidance-item-title">${heading}</h3>
+            ${paragraphsHtml}
+            ${bulletsHtml}
+            ${linkHtml}
+        </div>
+    `;
+}
+
+function updateGuidanceSection(assessments) {
+    const section = document.getElementById("guidanceSection");
+    const list = document.getElementById("guidanceList");
+
+    const flaggedEntries = [];
+    for (const item of assessments) {
+        if (!item.flagged) continue;
+        const entry = hazardGuidance[item.guidanceKey] || hazardGuidance[item.title];
+        if (entry) {
+            flaggedEntries.push(entry);
+        }
+    }
+
+    if (flaggedEntries.length > 0) {
+        list.innerHTML = flaggedEntries.map(renderGuidanceItem).join("");
+        section.style.display = "";
+    } else {
+        list.innerHTML = "";
+        section.style.display = "none";
+    }
 }
 
 require([
@@ -682,6 +893,7 @@ require([
         if (!geometry) {
             banner.textContent = "Property geometry could not be located.";
             grid.innerHTML = "";
+            updateGuidanceSection([]);
             return;
         }
 
@@ -693,6 +905,7 @@ require([
             if (!layer) {
                 assessments.push({
                     title: name,
+                    guidanceKey: name,
                     status: "Unavailable",
                     detail: "Layer not found in Web Map",
                     flagged: false
@@ -727,6 +940,7 @@ require([
                 if (name === "Bushfire Prone Area") {
                     assessments.push({
                         title: name,
+                        guidanceKey: name,
                         status: intersects ? "Yes" : "No",
                         detail: intersects
                             ? features.length + " intersecting features"
@@ -736,6 +950,7 @@ require([
                 } else if (name === "Fire History") {
                     assessments.push({
                         title: name,
+                        guidanceKey: name,
                         status: intersects ? "Yes" : "No",
                         detail: intersects
                             ? features.length + " intersecting features"
@@ -746,6 +961,7 @@ require([
                     const bands = uniqueValues(features, "HAZARD_BAND");
                     assessments.push({
                         title: name,
+                        guidanceKey: name,
                         status: intersects ? "Yes" : "No",
                         detail: intersects
                             ? bands.join(", ")
@@ -756,6 +972,7 @@ require([
                     const bands = uniqueValues(features, "HAZARD_BAND");
                     assessments.push({
                         title: name,
+                        guidanceKey: name,
                         status: intersects ? "Yes" : "No",
                         detail: intersects
                             ? bands.join(", ")
@@ -786,6 +1003,7 @@ require([
 
                     assessments.push({
                         title: name,
+                        guidanceKey: name,
                         status: (has2050 || has2100) ? "Yes" : "No",
                         detail:
                             "2050: " + (has2050 ? "Yes" : "No") +
@@ -795,6 +1013,7 @@ require([
                 } else if (name === "History - Landslide Polygon") {
                     assessments.push({
                         title: "Historical Landslides",
+                        guidanceKey: "Historical Landslides",
                         status: intersects ? "Yes" : "No",
                         detail: intersects
                             ? features.length + " intersecting features"
@@ -806,6 +1025,7 @@ require([
                 console.error("Assessment error for " + name, error);
                 assessments.push({
                     title: name,
+                    guidanceKey: name,
                     status: "Unable to assess",
                     detail: error && error.message ? error.message : "Check layer access or service configuration",
                     flagged: false
@@ -831,6 +1051,7 @@ require([
         }
 
         grid.innerHTML = cards.join("");
+        updateGuidanceSection(assessments);
 
         banner.innerHTML =
             "<strong>" + flaggedCount + "</strong> hazard categories " +
@@ -851,6 +1072,7 @@ require([
 
     async function findProperty() {
         const banner = document.getElementById("summaryBanner");
+        updateGuidanceSection([]);
 
         if (!pid && !address) {
             banner.textContent = "No property PID or address was supplied.";
